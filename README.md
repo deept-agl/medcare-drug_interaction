@@ -1,125 +1,89 @@
-## 🏥 MedCare — Next-Generation Healthcare System & Drug Interaction Analysis
+# MedCare: healthcare records and drug interaction alerts (Java JSP + MySQL + Python)
 
-MedCare is a healthcare management system designed to centralize patient medical records, prevent harmful drug interactions, and assist doctors in making safer and faster prescription decisions. It enhances patient safety, reduces medical errors, and improves clinical efficiency through intelligent data analysis and accessible digital records.
+**An academic healthcare project: one central record of each patient's history and prescriptions, with alerts when a newly prescribed medicine may interact badly with what the patient already takes.** Java servlets and JSP on MySQL, with Python scripts to load public drug and side-effect datasets.
 
----
-
-## 🚀 Project Overview
-
-With rising medical complications and multi-drug usage, the chances of harmful drug interactions have increased significantly. MedCare aims to solve this by building a next-generation healthcare ecosystem that:
-
-- Maintains complete and centralized patient medical history
-
-- Alerts doctors about possible harmful drug interactions
-
-- Suggests safer alternative medications
-
-- Reduces medical errors caused by missing or inaccurate records
-
-- Supports medical research through structured drug-interaction data
-
-- The platform ultimately enhances patient safety, reduces treatment delays, and assists healthcare providers in making informed prescription decisions.
+> This is an archived university project, kept for reference. The code and documents are here as they were built.
 
 ---
 
-## 🧩 System Components
+## What this project does
 
-### **Administrator Module**
-- Register new doctors
-- Sync local hospital data with the central server
+Patients often see several doctors, and no single doctor sees every medicine they take. MedCare's idea:
 
-### **Doctor Module**
-- Secure login for verified doctors
-- Register and update patient information
-- Record diagnosis and prescriptions
-- Receive real-time drug-interaction alerts and recommendations
+- **Admin module:** register doctors and sync hospital data to a central server.
+- **Doctor module:** log in, register patients, record diagnoses and prescriptions, and get an alert when a prescribed medicine has a known adverse reaction with the patient's current medicines.
+- **Patient module:** register and keep medical history and prescriptions in one place.
+- **Drug data layer:** Python scripts load public drug datasets (SIDER, STITCH, PubChem and others listed in `Thesis Files/Drug Database links.txt`) into MySQL for interaction lookups.
 
-### **Patient Module**
-- Register new patients
-- Update medical history and prescriptions
-- View prescription and interaction insights
+## Architecture
 
-### **Drug Interaction Engine**
-- Checks prescribed medicines for possible adverse interactions
-- Highlights severity levels
-- Suggests safe medication alternatives
+```mermaid
+flowchart LR
+    A["Admin"] --> W
+    D["Doctor"] --> W
+    P["Patient"] --> W
+    W["medcare.war<br/>Java servlets + JSP<br/>adminreg · docreg · login · patientreg · medreaction"] --> DB[("MySQL: medcare<br/>admin · doctor · patient<br/>medicines · reaction")]
+    SRC["Public drug datasets<br/>SIDER · STITCH · PubChem"] --> PY["Python loaders<br/>database_parser.py · xsd_parse_s.py"] --> DB
+    W -->|"medreaction: check new prescription"| ALERT["Interaction alert"]
+```
 
-### **MedCare Mobile Application**
-- Stores the patient’s current prescription digitally
-- Provides medication reminders
-- Allows convenient access to medical summary
+## What's in the repo
 
-### **RESTful API**
-- Enables secure access to the central database
-- Supports integration with third-party healthcare apps
+| Path | What it is |
+|---|---|
+| `Thesis Files/medcare.sql` | MySQL schema: `admin`, `doctor`, `medicines`, `patient`, `reaction` |
+| `Thesis Files/medcare.war` (and `medcare (1).war`, `MedCare2.war`) | The web app build: servlets in `com.ieee.*` and JSP pages |
+| `Thesis Files/database_parser.py` | Loads a `$`-separated drug list into `drug_product` (Python 2, `MySQLdb`) |
+| `Thesis Files/xsd_parse_s.py` | Converts XSD/XML drug data (Python 2, `lxml`) |
+| `modules/` | MySQL table definition files (`.frm`) for the modules |
+| `Thesis Files/*.docx`, `Data Flow Diagram.*` | Project report, plan, introduction and data-flow diagram |
+| `References/` | Research papers on adverse drug reactions used for the thesis |
 
----
+## Prerequisites (to run it locally)
 
-## 🔄 System Workflow
+- MySQL 5.x or 8.x
+- Apache Tomcat 8 or 9 with Java 8
+- Python 2.7 with `MySQLdb` and `lxml`, only if you want to reload drug data
 
-MedCare enables end-to-end healthcare data flow, including:
+## Setup
 
-- Admin onboarding doctors
-- Doctor registering and diagnosing patients
-- Prescription entry triggering drug-interaction analysis
-- Patients accessing updated medical information
-- Central database synchronization across hospitals
+```bash
+git clone https://github.com/deept-agl/medcare-drug_interaction.git
+cd "medcare-drug_interaction/Thesis Files"
+```
 
----
+1. Create the database and tables:
+   ```bash
+   mysql -u <user> -p -e "CREATE DATABASE medcare"
+   mysql -u <user> -p medcare < medcare.sql
+   ```
+2. Deploy the web app: copy `medcare.war` into Tomcat's `webapps/` folder and start Tomcat. The app is served at `http://localhost:8080/medcare/`.
+3. Optional, load drug names: edit `database_connector()` in `database_parser.py` with **your own** MySQL host, user and password, then run `python database_parser.py` and give it the path to a `$`-separated drug file.
 
-## 🛠️ Tools & Technologies
+The database connection settings of the web app are compiled into the WAR, so you may need to create a MySQL user matching what the app expects, or rebuild from source.
 
-- Frontend: HTML, CSS, JavaScript
-- Backend: JSP, Python
+## Expected output
 
-Databases:
-- MySQL (patient and hospital data)
-- NoSQL Database (drug-interaction and analysis datasets)
+An admin can register a doctor. A doctor can log in, register a patient and add a prescription. If a medicine in the new prescription has a reaction entry with one already prescribed, the app shows an alert.
 
-Data Mining: 
-- Python (analysis models, drug-interaction pattern detection)
+## Troubleshooting
 
-API Layer: 
-- RESTful Web Services
+| Problem | Fix |
+|---|---|
+| Tomcat shows a database connection error | Check MySQL is running, the `medcare` database exists, and the app's DB user can log in. |
+| `ImportError: MySQLdb` | The scripts are Python 2. Use Python 2.7 with `mysqlclient`/`MySQL-python`, or port them to Python 3 with `pymysql`. |
 
-Data Sources: Public biomedical datasets
+## Cleanup
 
----
+`DROP DATABASE medcare;` and remove `medcare.war` and the `medcare/` folder from Tomcat's `webapps/`.
 
-## ⚙️ Implementation Phases
-Phase 1 — Server Development
-- Build backend to store patient and drug-interaction records
+> Academic project for learning. Not a medical device and not for clinical use.
+## More from DeeptiBuilds
 
-Phase 2 — Data Mining Layer
-- Python system to analyze datasets and identify drug interactions
+I build real Snowflake, data engineering and Gen AI projects every week and share the code here.
 
-Phase 3 — Client & Mobile Applications
-- Doctor interface for registrations and prescriptions
-- Mobile app for patients
+[![YouTube](https://img.shields.io/badge/YouTube-@DeeptiBuilds-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/@DeeptiBuilds)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Deepti%20Agrawal-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/deeptiagrawal29)
+[![Medium](https://img.shields.io/badge/Medium-Articles-000000?style=for-the-badge&logo=medium&logoColor=white)](https://medium.com/@deepti.agl2912)
 
-Phase 4 — Hardware Integration
-- Support for devices with handwriting recognition to ease adoption
-
----
-
-## 📈 Key Benefits
-
-- Centralized patient and hospital data
-- Faster access to medical information for doctors
-- Reduced risk of harmful drug interactions
-- Accurate and legible digital medical records
-- Lower chances of lost or duplicated patient files
-- Safer prescriptions with data-driven medication recommendations
-- Improved patient care and clinical decision-making
-
----
-
-## 🌟 Future Goals
-
-- Build a comprehensive drug-interaction database
-- Enable third-party developer integrations through APIs
-- Create expanded datasets to support drug-interaction research
-
----
-
-⭐ If you found this project interesting, please star the repo!
+If this helped, a ⭐ on the repo helps other people find it.
